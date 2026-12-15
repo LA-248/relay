@@ -67,9 +67,7 @@ export default function MembersList({
                 />
                 <div className="group-member-name-and-role">
                   <div className="group-member-name">
-                    {loggedInUsername === member.username
-                      ? 'You'
-                      : member.username}
+                    {loggedInUserId === member.id ? 'You' : member.username}
                   </div>
                   <div className="group-member-role">
                     <div>
