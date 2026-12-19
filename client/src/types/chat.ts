@@ -2,6 +2,8 @@ import type { GroupMember } from './group';
 import type { MessageType } from './message';
 
 export type Chat = {
+  // TODO:
+  // The id field should be changed to number when the database schema is rebuilt
   id: string;
   picture: string | null;
   type: ChatType;
@@ -29,6 +31,11 @@ export type ChatMetadata = {
 export enum ChatType {
   PRIVATE = 'chats',
   GROUP = 'groups',
+}
+
+export enum NewChatType {
+  PRIVATE = 'private',
+  GROUP = 'group',
 }
 
 export type ChatContextType = {

@@ -9,7 +9,7 @@ import {
 } from '../dtos/private-chat.dto.ts';
 import {
   findChatListByUser,
-  addNewPrivateChat,
+  getOrCreatePrivateChat,
   updateDeletedAt,
   updateLastMessage,
   updateLastReadAt,
@@ -34,8 +34,8 @@ export const addChat: RequestHandler<
     const socket = io.sockets.sockets.get(userSockets.get(senderId)); // Retrieve specific socket instance by socket ID
     if (!socket) return;
 
-    const addedChat = await addNewPrivateChat(socket, senderId, recipientId);
-    res.status(200).json(addedChat);
+    const chat = await getOrCreatePrivateChat(socket, senderId, recipientId);
+    res.status(200).json(chat);
   } catch (error: unknown) {
     if (error instanceof Error) {
       if (

@@ -6,7 +6,7 @@ export const CreatePrivateChatBodySchema = z.object({
 });
 
 export const NewChatSchema = z.object({
-  chat_id: z.number(),
+  id: z.number(),
   user1_id: z.number(),
   user2_id: z.number(),
   last_message_id: z.number().nullable(),

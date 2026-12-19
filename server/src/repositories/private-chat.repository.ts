@@ -6,7 +6,7 @@ import {
   NewChat,
 } from '../schemas/private-chat.schema.ts';
 import { ChatDto, ChatRoom } from '../types/chat.ts';
-import { query } from '../utils/database-query.ts';
+import { query } from '../utils/database.ts';
 
 interface Database {
   query: typeof query;
@@ -62,13 +62,13 @@ export class PrivateChat {
     const result = await this.db.query<ChatDto>(
       `
       SELECT
-        CONCAT('p_', pc.chat_id) AS chat_id,
+        CONCAT('p_', pc.chat_id) AS id,
         CASE
           WHEN pc.user1_id = $1 THEN pc.user2_id
           ELSE pc.user1_id
         END AS recipient_user_id,
         u.username AS name,
-        u.profile_picture AS chat_picture,
+        u.profile_picture AS picture,
         pc.last_message_id,
         m.content AS last_message_content,
         m.event_time AS last_message_time,

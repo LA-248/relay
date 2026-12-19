@@ -1,15 +1,12 @@
 import { Server, Socket } from 'socket.io';
 import { isSenderBlocked } from '../../middlewares/message.middleware.ts';
-import { Group } from '../../repositories/group.repository.ts';
 import { Message as MessageRepository } from '../../repositories/message.repository.ts';
-import { PrivateChat } from '../../repositories/private-chat.repository.ts';
 import {
   ClientMessageDeleteEventPayloadSchema,
   ClientMessageEditEventPayloadSchema,
   NewMessage,
 } from '../../schemas/message.schema.ts';
 import {
-  addNewPrivateChatOnFirstMessage,
   findPrivateChatUpdatedAtDate,
   restoreChat,
 } from '../../services/private-chat.service.ts';
@@ -50,7 +47,7 @@ export const createChatMessageHandler =
       if (chatType === ChatType.PRIVATE) {
         await Promise.all([
           isSenderBlocked(chatId, senderId),
-          addNewPrivateChatOnFirstMessage(io, socket, chatId, room),
+          // addNewPrivateChatOnFirstMessage(io, socket, chatId, room),
         ]);
       }
 

@@ -6,7 +6,7 @@ import {
   UserProfile,
   UserProfilePicture,
 } from '../schemas/user.schema.ts';
-import { query } from '../utils/database-query.ts';
+import { query } from '../utils/database.ts';
 
 interface Database {
   query: typeof query;

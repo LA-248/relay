@@ -97,6 +97,7 @@ export const findGroupMembersByRoom = async (
     if (error instanceof Error) {
       throw new Error(
         `Unable to retrieve group chat members: ${error.message}`,
+        { cause: error },
       );
     }
     throw new Error('An unexpected error occurred');
@@ -432,9 +433,9 @@ const notifyAddedUsers = async (
       const addedUserSocketId = userSockets.get(addedUser.id);
       if (addedUserSocketId) {
         io.to(addedUserSocketId).emit('add-group-to-chat-list', {
-          chat_id: `g_${groupData.group_id}`,
-          chat_picture: groupPictureUrl,
-          chat_type: 'group',
+          id: `g_${groupData.group_id}`,
+          picture: groupPictureUrl,
+          type: 'group',
           deleted: false,
           last_message_content: 'You were added',
           last_message_id: null,
@@ -469,9 +470,9 @@ const broadcastGroupCreation = (
           // This structure is used as it mirrors the one returned when fetching a user's chats from the database to build their chat list
           // Ensures uniform handling of chat items in the frontend chat list
           io.to(socketId).emit('add-group-to-chat-list', {
-            chat_id: `g_${newGroupChat.group_id}`,
-            chat_picture: null,
-            chat_type: 'group',
+            id: `g_${newGroupChat.group_id}`,
+            picture: null,
+            type: 'group',
             deleted: false,
             last_message_content:
               member.value.role === GroupMemberRole.OWNER

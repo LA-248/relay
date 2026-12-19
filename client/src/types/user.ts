@@ -1,5 +1,5 @@
 export type UserInfo = {
-  userId: number | string;
+  userId: number;
   username: string;
   profilePicture: string | null;
 };

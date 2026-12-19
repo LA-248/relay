@@ -4,7 +4,6 @@ export type ChatDto = {
   id: string;
   picture: string | null;
   type: ChatType;
-  recipient_user_id: number | null;
   name: string;
   room: string;
   last_message_content: string | null;
@@ -32,12 +31,12 @@ export type InsertedChat = {
 export type ChatInsertionMetadata = {
   type: string;
   room: string;
-  name: string;
+  name: string | null;
   picture: string | null;
 };
 
 export type ChatRoom = {
-  room: string | null;
+  room: string;
 };
 
 export enum ChatType {

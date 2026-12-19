@@ -1,5 +1,5 @@
 import { ChatDto } from '../types/chat.ts';
-import { query } from '../utils/database-query.ts';
+import { query } from '../utils/database.ts';
 
 interface Database {
   query: typeof query;
@@ -16,19 +16,19 @@ export class ChatList {
     const result = await this.db.query<ChatDto>(
       `
       SELECT
-        CONCAT('p_', pc.chat_id) AS chat_id,
+        CONCAT('p_', pc.chat_id) AS id,
         CASE
           WHEN pc.user1_id = $1 THEN pc.user2_id
           ELSE pc.user1_id
         END AS recipient_user_id,
         u.username AS name,
-        u.profile_picture AS chat_picture,
+        u.profile_picture AS picture,
         pc.last_message_id,
         m.content AS last_message_content,
         m.event_time AS last_message_time,
         m.type AS last_message_type,
         pc.room,
-        'chats' AS chat_type,
+        'chats' AS type,
         pc.created_at,
         pc.updated_at,
         CASE
@@ -50,16 +50,16 @@ export class ChatList {
       UNION ALL
 
       SELECT
-        CONCAT('g_', g.group_id) AS chat_id,
+        CONCAT('g_', g.group_id) AS id,
         NULL as recipient_user_id,
         g.name AS name,
-        g.group_picture AS chat_picture,
+        g.group_picture AS picture,
         g.last_message_id,
         m.content AS last_message_content,
         m.event_time AS last_message_time,
         m.type AS last_message_type,
         g.room,
-        'group' AS chat_type,
+        'group' AS type,
         g.created_at,
         g.updated_at,
         gm.deleted_at,

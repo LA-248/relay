@@ -3,7 +3,7 @@ import {
   NewGroupMember,
 } from '../schemas/group.schema.ts';
 import { GroupMemberInfo } from '../types/group.ts';
-import { query } from '../utils/database-query.ts';
+import { query } from '../utils/database.ts';
 
 interface Database {
   query: typeof query;
