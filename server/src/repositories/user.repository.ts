@@ -1,6 +1,5 @@
 import {
   RecipientUserProfile,
-  UserBlockList,
   UserEntity,
   UserId,
   UserProfile,
@@ -26,7 +25,6 @@ export class User {
         username VARCHAR(30) NOT NULL UNIQUE,
         hashed_password TEXT NOT NULL,
         profile_picture TEXT DEFAULT NULL,
-        blocked_users INTEGER[] DEFAULT '{}'
       )`,
       [],
     );
@@ -76,7 +74,6 @@ export class User {
           u.id,
           u.username,
           u.profile_picture,
-          u.blocked_users
         FROM users u
         JOIN private_chats pc ON u.id = CASE
           WHEN pc.user1_id = $1 THEN pc.user2_id
@@ -110,42 +107,23 @@ export class User {
     return result.rows[0];
   };
 
-  findBlockListById = async (userId: number): Promise<UserBlockList> => {
-    const result = await query<UserBlockList>(
-      'SELECT blocked_users FROM users WHERE id = $1',
-      [userId],
-    );
-
-    return result.rows[0];
-  };
-
   updateUsernameById = async (
     username: string,
     userId: number,
   ): Promise<void> => {
-    await this.db.query<UserBlockList>(
-      'UPDATE users SET username = $1 WHERE id = $2',
-      [username, userId],
-    );
+    await this.db.query('UPDATE users SET username = $1 WHERE id = $2', [
+      username,
+      userId,
+    ]);
   };
 
   updateProfilePictureById = async (
     fileName: string,
     userId: number,
   ): Promise<void> => {
-    await this.db.query<UserBlockList>(
-      'UPDATE users SET profile_picture = $1 WHERE id = $2',
-      [fileName, userId],
-    );
-  };
-
-  updateBlockedUsersById = async (
-    blockedUsers: number[],
-    userId: number,
-  ): Promise<void> => {
-    await this.db.query<UserBlockList>(
-      'UPDATE users SET blocked_users = $1 WHERE id = $2',
-      [blockedUsers, userId],
-    );
+    await this.db.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [
+      fileName,
+      userId,
+    ]);
   };
 }
