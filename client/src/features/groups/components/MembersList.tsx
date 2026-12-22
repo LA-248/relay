@@ -6,7 +6,6 @@ import RemoveModeratorRoundedIcon from '@mui/icons-material/RemoveModeratorRound
 
 interface MembersListProps {
   membersList: GroupMember[];
-  loggedInUsername: string;
   loggedInUserId: number;
   setIsMakeAdminModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setIsRemoveAsAdminModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -17,7 +16,6 @@ interface MembersListProps {
 
 export default function MembersList({
   membersList,
-  loggedInUsername,
   loggedInUserId,
   setIsMakeAdminModalOpen,
   setIsRemoveAsAdminModalOpen,

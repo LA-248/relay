@@ -2,7 +2,6 @@ import { Socket } from 'socket.io';
 import { v4 as uuidv4 } from 'uuid';
 import { ChatList } from '../repositories/chat-list.repository.ts';
 import { PrivateChat } from '../repositories/private-chat.repository.ts';
-import { ChatDeletionStatus } from '../schemas/private-chat.schema.ts';
 import {
   ChatDto,
   ChatType,
@@ -16,6 +15,7 @@ import {
 import { restoreGroupChat } from './group.service.ts';
 import { Chats } from '../repositories/chat.repository.ts';
 import { ChatParticipants } from '../repositories/chat-participant.repository.ts';
+import { ChatParticipantDeletionStatus } from '../types/chat-participant.ts';
 
 export const getOrCreatePrivateChat = async (
   socket: Socket,
@@ -231,12 +231,15 @@ export const updateLastReadAt = async (
   return result;
 };
 
-export const updateDeletedAt = async (
+export const softDeleteChatParticipant = async (
   userId: number,
   room: string,
-): Promise<ChatDeletionStatus> => {
-  const privateChatRepository = new PrivateChat();
-  return await privateChatRepository.updateDeletedAt(userId, room);
+): Promise<Date> => {
+  const chatParticipantRepository = new ChatParticipants();
+  return await chatParticipantRepository.softDeleteChatParticipant(
+    userId,
+    room,
+  );
 };
 
 export const setLastMessage = async (

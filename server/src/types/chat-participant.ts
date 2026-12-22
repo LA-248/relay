@@ -13,11 +13,16 @@ export type InsertedChatParticipant = {
 };
 
 export type ChatParticipant = {
-  chat_id: number;
   user_id: number;
+  chat_id: number;
   role: string;
+  last_read_at: Date | null;
   deleted_at: Date | null;
   joined_at: Date;
-  name: string;
-  picture: string;
+  name: string | null;
+  picture: string | null;
+};
+
+export type ChatParticipantDeletionStatus = {
+  deleted_at: Date | null;
 };

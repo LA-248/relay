@@ -10,6 +10,7 @@ import {
 import {
   findChatListByUser,
   getOrCreatePrivateChat,
+  softDeleteChatParticipant,
   updateDeletedAt,
   updateLastMessage,
   updateLastReadAt,
@@ -120,7 +121,7 @@ export const deletePrivateChat: RequestHandler<
   try {
     const userId = Number(req.user?.id);
     const room = req.params.room;
-    await updateDeletedAt(userId, room);
+    await softDeleteChatParticipant(userId, room);
     res.status(200).json({ message: 'Chat deleted successfully' });
   } catch (error) {
     console.error('Error deleting chat:', error);

@@ -19,17 +19,10 @@ export const NewGroupChatSchema = z.object({
 });
 export type NewGroupChat = z.infer<typeof NewGroupChatSchema>;
 
-export const GroupInfoSchema = z.object({
-  group_id: z.number(),
-  name: z.string(),
-  group_picture: z.string().nullable(),
-});
-export type GroupInfo = z.infer<typeof GroupInfoSchema>;
-
-export const GroupRoomSchema = z.object({
+export const GroupChatRoomSchema = z.object({
   room: z.uuid(),
 });
-export type GroupRoom = z.infer<typeof GroupRoomSchema>;
+export type GroupChatRoom = z.infer<typeof GroupChatRoomSchema>;
 
 export const GroupIdAndRoomParamsSchema = z.object({
   groupId: z.string(),

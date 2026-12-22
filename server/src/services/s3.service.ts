@@ -99,7 +99,9 @@ export const createPresignedUrl = (
     return getSignedUrl(s3Client, command, { expiresIn: 604800 });
   } catch (error: unknown) {
     if (error instanceof Error) {
-      throw new Error(`Error creating presigned S3 URL: ${error.message}`);
+      throw new Error(`Error creating presigned S3 URL: ${error.message}`, {
+        cause: error,
+      });
     }
     throw new Error('Unknown error creating presigned S3 URL');
   }
@@ -118,7 +120,11 @@ export const generateChatListPresignedUrls = async (
         }
 
         const isPrivateChat = chat.type === ChatType.PRIVATE;
-        const objectKey = buildAvatarObjectKey(chat, isPrivateChat);
+        const objectKey = buildAvatarObjectKey(
+          chat,
+          recipientId,
+          isPrivateChat,
+        );
 
         const presignedUrl = createPresignedUrl(
           process.env.BUCKET_NAME!,
@@ -132,10 +138,10 @@ export const generateChatListPresignedUrls = async (
       const chat = chatList[index];
 
       if (result.status === 'fulfilled') {
-        return { ...chat, chat_picture: result.value };
+        return { ...chat, picture: result.value };
       } else {
         console.error('Error loading profile picture:', result.reason);
-        return { ...chat, chat_picture: null };
+        return { ...chat, picture: null };
       }
     });
 
@@ -147,15 +153,18 @@ export const generateChatListPresignedUrls = async (
 
     return chatList.map((chat) => ({
       ...chat,
-      chat_picture: null,
+      picture: null,
     }));
   }
 };
 
-function buildAvatarObjectKey(chat: ChatDto, isPrivateChat: boolean) {
+function buildAvatarObjectKey(
+  chat: ChatDto,
+  recipientId: number,
+  isPrivateChat: boolean,
+) {
   if (isPrivateChat) {
     const fileName = chat.picture;
-    const recipientId = chat.recipient_user_id;
     return `${S3AvatarStoragePath.USER_AVATARS}/${recipientId}/${fileName}`;
   } else {
     // Chat IDs used in the chat list constructed for the frontend are given prefixes to differentiate -

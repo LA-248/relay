@@ -20,19 +20,21 @@ export class Message {
   createMessagesTable = async (): Promise<void> => {
     await this.db.query(
       `
-      CREATE TABLE IF NOT EXISTS messages (
-        id SERIAL PRIMARY KEY,
-        sender_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-        recipient_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-        group_id INTEGER REFERENCES groups(group_id) ON DELETE CASCADE,
-        client_offset TEXT UNIQUE,
-        room UUID NOT NULL,
-        content TEXT DEFAULT NULL,
-        event_time TIMESTAMPTZ DEFAULT NOW(),
-        is_edited BOOLEAN DEFAULT FALSE,
-        type TEXT NOT NULL,
-        CHECK ((group_id IS NULL) <> (recipient_id IS NULL))
-      )
+        CREATE TABLE IF NOT EXISTS messages (
+          id SERIAL PRIMARY KEY,
+          chat_id INTEGER NOT NULL REFERENCES chat(id) ON DELETE CASCADE,
+          sender_id INTEGER NOT NULL REFERENCES users(id),
+          client_message_id UUID,
+          room UUID NOT NULL,
+          content TEXT DEFAULT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          is_edited BOOLEAN NOT NULL DEFAULT FALSE,
+          type TEXT NOT NULL CONSTRAINT messages_type_check CHECK (
+            type IN ('text', 'image', 'video')
+          ),
+          CONSTRAINT messages_sender_client_id_key
+            UNIQUE (sender_id, client_message_id)
+        )
       `,
       [],
     );
@@ -59,6 +61,8 @@ export class Message {
         client_offset
       ) 
       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      ON CONFLICT (sender_id, client_message_id)
+      DO NOTHING
       RETURNING id, event_time, type
       `,
       [content, senderId, recipientId, groupId, room, type, clientOffset],

@@ -1,12 +1,13 @@
-import {
-  ChatLastMessage,
-  ChatUpdatedAt,
-} from '../schemas/private-chat.schema.ts';
+import { GroupChatRoom } from '../schemas/group.schema.ts';
+import { ChatLastMessage } from '../schemas/private-chat.schema.ts';
 import {
   ChatDto,
   ChatInsertionMetadata,
   ChatRoom,
+  ChatUpdatedAt,
+  GroupChatInfo,
   InsertedChat,
+  PrivateChatInfo,
 } from '../types/chat.ts';
 import { query } from '../utils/database.ts';
 
@@ -31,7 +32,7 @@ export class Chats {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           last_message_at TIMESTAMPTZ,
-          last_message_id INTEGER REFERENCES messages(id),
+          last_message_id INTEGER REFERENCES messages(id) ON DELETE SET NULL,
           name TEXT,
           picture TEXT
         )
@@ -71,7 +72,7 @@ export class Chats {
           cp.last_read_at,
           cp.deleted_at,
           m.content AS last_message_content,
-          m.event_time AS last_message_time,
+          m.created_at AS last_message_time,
           m.type AS last_message_type
         FROM chats AS c 
 
@@ -137,7 +138,7 @@ export class Chats {
           ON c.last_message_id = m.id
 
         WHERE cp.deleted_at IS NULL
-        ORDER BY updated_at DESC
+        ORDER BY last_message_at DESC
       `,
       [userId],
     );
@@ -145,13 +146,107 @@ export class Chats {
     return result.rows;
   };
 
+  getPrivateChatInfo = async (
+    userId: number,
+    room: string,
+  ): Promise<PrivateChatInfo> => {
+    const result = await this.db.query<PrivateChatInfo>(
+      `
+        SELECT
+          c.id,
+          c.room,
+          other_user.id AS user_id,
+          other_user.username,
+          other_user.profile_picture
+        FROM chats AS c
+
+        JOIN chat_participants AS cp
+          ON c.id = cp.chat_id
+          AND cp.user_id = $1
+
+        JOIN chat_participants AS other_cp
+          ON c.id = other_cp.chat_id
+          AND other_cp.user_id != $1
+
+        JOIN users AS other_user
+          ON other_cp.user_id = other_user.id
+
+        WHERE c.room = $2
+          AND c.type = 'private'
+          AND cp.deleted_at IS NULL
+      `,
+      [userId, room],
+    );
+
+    return result.rows[0];
+  };
+
+  getGroupChatInfo = async (room: string): Promise<GroupChatInfo> => {
+    const result = await this.db.query<GroupChatInfo>(
+      `
+        SELECT
+          id,
+          name,
+          picture
+        FROM chats
+        WHERE room = $2 AND type = 'group'
+      `,
+      [room],
+    );
+
+    return result.rows[0];
+  };
+
+  getGroupChatPicture = async (room: string): Promise<GroupChatInfo> => {
+    const result = await this.db.query<GroupChatInfo>(
+      `
+        SELECT picture FROM chats
+        WHERE id = $1 AND type = 'group'
+      `,
+      [room],
+    );
+
+    return result.rows[0];
+  };
+
+  getGroupChatRoom = async (id: number): Promise<GroupChatRoom> => {
+    const result = await this.db.query<GroupChatRoom>(
+      `
+        SELECT
+          room,
+        FROM chats
+        WHERE id = $1 AND type = 'group'
+      `,
+      [id],
+    );
+
+    return result.rows[0];
+  };
+
   getChatRoomsForUser = async (userId: number): Promise<ChatRoom[]> => {
     const result = await this.db.query<ChatRoom>(
       `
-        SELECT c.room FROM chats AS c
+        SELECT c.room
+        FROM chats AS c
         JOIN chat_participants AS cp
-        ON c.id = cp.chat_id
+          ON c.id = cp.chat_id
         WHERE cp.user_id = $1
+      `,
+      [userId],
+    );
+
+    return result.rows;
+  };
+
+  getGroupRoomsForUser = async (userId: number): Promise<ChatRoom[]> => {
+    const result = await this.db.query<ChatRoom>(
+      `
+        SELECT c.room
+        FROM chats AS c
+        JOIN chat_participants AS cp
+          ON c.id = cp.chat_id
+        WHERE cp.user_id = $1
+          AND c.type = 'group'
       `,
       [userId],
     );
@@ -188,29 +283,54 @@ export class Chats {
 
   getChatLastMessageId = async (room: string): Promise<ChatLastMessage> => {
     const result = await this.db.query<ChatLastMessage>(
-      'SELECT last_message_id FROM private_chats WHERE room = $1',
+      'SELECT last_message_id FROM chats WHERE room = $1',
       [room],
     );
 
     return result.rows[0];
   };
 
-  setChatLastMessageId = async (
-    messageId: number,
-    room: string,
-  ): Promise<ChatUpdatedAt> => {
-    const result = await this.db.query<ChatUpdatedAt>(
+  // NOTE:
+  // FROM allows another table to be used as a data source for the update
+  // Here, we need to retrieve the latest message of a room before updating it
+  updateChatLastMessage = async (room: string): Promise<void> => {
+    await this.db.query(
       `
-        UPDATE private_chats
+        UPDATE chats AS c
         SET
-          last_message_id = $1,
-          updated_at = NOW()
-        WHERE room = $2
-        RETURNING updated_at
+          last_message_id = m.id
+          last_message_at = m.created_at
+        FROM (
+          SELECT id, created_at
+          FROM messages
+          WHERE room = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1
+        ) m 
+        WHERE c.room = $2
+        RETURNING
+          c.last_message_id,
+          c.last_message_at
       `,
-      [messageId, room],
+      [room],
     );
+  };
 
-    return result.rows[0];
+  updateGroupChatPicture = async (
+    fileName: string,
+    chatId: number,
+  ): Promise<void> => {
+    await this.db.query(
+      `
+        UPDATE chats
+        SET picture = $1
+        WHERE id = $2 AND type = 'group'
+      `,
+      [fileName, chatId],
+    );
+  };
+
+  deleteGroupChat = async (id: number): Promise<void> => {
+    await this.db.query('DELETE FROM chats WHERE id = $1', [id]);
   };
 }

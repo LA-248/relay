@@ -25,7 +25,7 @@ import {
   CreateGroupChatSchema,
   GroupIdAndRoomParamsSchema,
   GroupIdSchema,
-  GroupRoomSchema,
+  GroupChatRoomSchema,
   PermanentlyDeleteGroupParamsSchema,
   RemoveKickedGroupMemberParamsSchema,
   UpdateGroupPictureParamsSchema,
@@ -66,7 +66,7 @@ groupChatsRouter.post(
 groupChatsRouter.get(
   '/:room',
   groupChatRoomAuth,
-  validate({ params: GroupRoomSchema }),
+  validate({ params: GroupChatRoomSchema }),
   getGroupInfo,
 );
 groupChatsRouter.get(

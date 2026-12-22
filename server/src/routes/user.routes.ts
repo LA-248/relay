@@ -1,4 +1,5 @@
 import express from 'express';
+import morgan from 'morgan';
 import {
   getBlockList,
   getUserIdByUsername,
@@ -23,6 +24,7 @@ import { MulterUploadField, S3AvatarStoragePath } from '../types/chat.ts';
 
 const usersRouter = express.Router();
 usersRouter.use(requireAuth);
+usersRouter.use(morgan('tiny'));
 
 usersRouter.get(
   '/',

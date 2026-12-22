@@ -35,8 +35,30 @@ export type ChatInsertionMetadata = {
   picture: string | null;
 };
 
+export type PrivateChatInfo = {
+  id: number;
+  room: string;
+  user_id: number;
+  username: string;
+  profile_picture: string | null;
+};
+
+export type GroupChatInfo = {
+  id: number;
+  name: string;
+  picture: string;
+};
+
 export type ChatRoom = {
   room: string;
+};
+
+export type ChatPicture = {
+  picture: string | null;
+};
+
+export type ChatUpdatedAt = {
+  updated_at: Date;
 };
 
 export enum ChatType {

@@ -26,16 +26,6 @@ export const ChatMembersSchema = z.object({
 });
 export type ChatMembers = z.infer<typeof ChatMembersSchema>;
 
-export const ChatDeletionStatusSchema = z.object({
-  deleted_at: z.coerce.date().nullable(),
-});
-export type ChatDeletionStatus = z.infer<typeof ChatDeletionStatusSchema>;
-
-export const ChatUpdatedAtSchema = z.object({
-  updated_at: z.coerce.date(),
-});
-export type ChatUpdatedAt = z.infer<typeof ChatUpdatedAtSchema>;
-
 export const ChatLastMessageSchema = z.object({
   last_message_id: z.number().nullable(),
 });

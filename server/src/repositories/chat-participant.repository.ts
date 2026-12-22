@@ -1,9 +1,10 @@
-import { ChatDeletionStatus } from '../schemas/private-chat.schema.ts';
 import {
   ChatParticipant,
+  ChatParticipantDeletionStatus,
   ChatParticipantInsertionMetadata,
   InsertedChatParticipant,
 } from '../types/chat-participant.ts';
+import { GroupMemberRole } from '../types/group.ts';
 import { query } from '../utils/database.ts';
 
 interface Database {
@@ -55,13 +56,37 @@ export class ChatParticipants {
     return result.rows;
   };
 
+  getChatParticipant = async (userId: number): Promise<ChatParticipant> => {
+    const result = await this.db.query<ChatParticipant>(
+      `
+        SELECT
+          cp.user_id,
+          cp.chat_id,
+          cp.role,
+          cp.last_read_at,
+          cp.deleted_at,
+          cp.joined_at,
+          u.username AS name,
+          u.profile_picture AS picture
+        FROM chat_participants AS cp
+        JOIN users AS u ON cp.user_id = u.id
+        JOIN chats AS c ON cp.chat_id = c.id
+        WHERE cp.user_id = $1
+      `,
+      [userId],
+    );
+
+    return result.rows[0];
+  };
+
   getChatParticipants = async (room: string): Promise<ChatParticipant[]> => {
     const result = await this.db.query<ChatParticipant>(
       `
         SELECT
-          cp.chat_id,
           cp.user_id,
+          cp.chat_id,
           cp.role,
+          cp.last_read_at,
           cp.deleted_at,
           cp.joined_at,
           u.username AS name,
@@ -80,8 +105,8 @@ export class ChatParticipants {
   getChatParticipantDeletionStatus = async (
     userId: number,
     room: string,
-  ): Promise<ChatDeletionStatus | null> => {
-    const result = await this.db.query<ChatDeletionStatus>(
+  ): Promise<ChatParticipantDeletionStatus> => {
+    const result = await this.db.query<ChatParticipantDeletionStatus>(
       `
         SELECT deleted_at
         FROM chat_participants
@@ -91,6 +116,67 @@ export class ChatParticipants {
     );
 
     return result.rows[0] ?? null;
+  };
+
+  getRandomGroupChatParticipant = async (
+    userId: number,
+    room: string,
+  ): Promise<ChatParticipantDeletionStatus> => {
+    const result = await this.db.query<ChatParticipantDeletionStatus>(
+      `
+        SELECT cp.user_id, cp.role
+        FROM chat_participants AS cp
+        JOIN chats c ON cp.chat_id = c.id
+        WHERE cp.user_id = $1
+          AND c.room = $2
+      `,
+      [userId, room],
+    );
+
+    return result.rows[0] ?? null;
+  };
+
+  updateChatParticipantLastReadAt = async (
+    userId: number,
+    room: string,
+  ): Promise<Date> => {
+    const result = await this.db.query(
+      `
+        UPDATE chat_participants AS cp
+        SET last_read_at = NOW()
+        FROM chats AS c
+        WHERE cp.user_id = $1 
+          AND c.room = $2
+          AND cp.chat_id = c.id
+        RETURNING cp.last_read_at
+      `,
+      [userId, room],
+    );
+
+    return result.rows[0].deleted_at;
+  };
+
+  updateGroupChatParticipantRole = async (
+    role: GroupMemberRole,
+    chatId: number,
+    userId: number,
+  ): Promise<Pick<ChatParticipant, 'user_id' | 'role'>> => {
+    const result = await this.db.query<
+      Pick<ChatParticipant, 'user_id' | 'role'>
+    >(
+      `
+      UPDATE chat_participants AS cp
+      SET role = $1
+      FROM chats AS c
+      WHERE cp.chat_id = $2 
+        AND cp.user_id = $3
+        AND cp.chat_id = c.id
+      RETURNING user_id, role
+      `,
+      [role, chatId, userId],
+    );
+
+    return result.rows[0];
   };
 
   softDeleteChatParticipant = async (
@@ -113,6 +199,29 @@ export class ChatParticipants {
     return result.rows[0].deleted_at;
   };
 
+  // NOTE: USING is a clause that allows another table to be referenced in a DELETE statement
+  deleteGroupChatParticipant = async (
+    chatId: number,
+    userId: number,
+  ): Promise<Pick<ChatParticipant, 'user_id' | 'role'>> => {
+    const result = await this.db.query<
+      Pick<ChatParticipant, 'user_id' | 'role'>
+    >(
+      `
+        DELETE FROM chat_participants
+        USING chats c
+        WHERE cp.chat_id = c.id
+          AND cp.chat_id = $1
+          AND cp.user_id = $2
+          AND c.type = 'group'
+        RETURNING cp.user_id, cp.role
+      `,
+      [chatId, userId],
+    );
+
+    return result.rows[0];
+  };
+
   restoreChatParticipant = async (
     userId: number,
     room: string,
@@ -125,6 +234,7 @@ export class ChatParticipants {
         WHERE cp.user_id = $1 
           AND c.room = $2
           AND cp.chat_id = c.id
+          AND cp.deleted_at IS NOT NULL
       `,
       [userId, room],
     );

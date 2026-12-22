@@ -46,7 +46,7 @@ export default function ChatList({
     setActiveChatRoom(chat.room);
     setChatName(chat.name);
 
-    if (chat.chat_type === ChatType.PRIVATE) {
+    if (chat.type === ChatType.PRIVATE) {
       navigate(`/chats/${chat.room}`);
       await updateLastReadStatus(chat.room);
 
@@ -59,7 +59,7 @@ export default function ChatList({
       });
     } else {
       navigate(`/groups/${chat.room}`);
-      const groupId: number = Number(chat.chat_id.split('_').pop()); // There must be a cleaner way to do this
+      const groupId: number = Number(chat.id.split('_').pop()); // There must be a cleaner way to do this
       await updateLastGroupReadStatus(groupId, loggedInUserId);
     }
   };
@@ -123,11 +123,11 @@ export default function ChatList({
           .filter((chat) => !chat.deleted_at)
           .map((chat) => (
             <ChatItem
-              key={chat.chat_id}
+              key={chat.id}
               chat={chat}
               isActive={chat.room === activeChatRoom}
-              isHovered={hoverChatId === chat.chat_id}
-              onMouseEnter={() => setHoverChatId(chat.chat_id)}
+              isHovered={hoverChatId === chat.id}
+              onMouseEnter={() => setHoverChatId(chat.id)}
               onMouseLeave={() => setHoverChatId('')}
               onClick={() => handleChatClick(chat)}
               onDeleteClick={(event) => handleChatDelete(event, chat)}

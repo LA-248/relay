@@ -22,7 +22,7 @@ export default function useChatUpdates(
       setChatList((prevChatList): Chat[] =>
         prevChatList.map((chat) =>
           chat.room === data.room
-            ? { ...chat, chat_picture: data.groupPicture }
+            ? { ...chat, picture: data.groupPicture }
             : chat,
         ),
       );
@@ -43,7 +43,7 @@ export default function useChatUpdates(
       setChatList((prevChatList): Chat[] =>
         prevChatList.map((chat) =>
           chat.recipient_user_id === data.userId
-            ? { ...chat, chat_picture: data.newInfo }
+            ? { ...chat, picture: data.newInfo }
             : chat,
         ),
       );

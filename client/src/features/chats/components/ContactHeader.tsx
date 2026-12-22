@@ -160,7 +160,7 @@ export default function ContactHeader({
                 <div className="group-member-list">
                   {membersList
                     .map((member) => {
-                      return loggedInUsername === member.username
+                      return loggedInUserId === member.id
                         ? 'You'
                         : member.username;
                     })

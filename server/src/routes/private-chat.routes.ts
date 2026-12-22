@@ -1,4 +1,5 @@
 import express from 'express';
+import morgan from 'morgan';
 import {
   addChat,
   deletePrivateChat,
@@ -26,6 +27,7 @@ import {
 
 const privateChatsRouter = express.Router();
 privateChatsRouter.use(requireAuth);
+privateChatsRouter.use(morgan('tiny'));
 
 privateChatsRouter.post(
   '/',
