@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Socket } from 'socket.io';
-import { ChatList } from '../../repositories/chat-list.repository.ts';
 
 export async function initialiseChatRooms(socket: Socket) {
   const ChatListRepository = new ChatList();
