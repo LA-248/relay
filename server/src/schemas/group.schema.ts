@@ -74,16 +74,6 @@ export const AddGroupMembersSchema = z.object({
   ),
 });
 
-// TODO: Need to create a schema that checks that either groupId or room exists
-export const GroupChatAuthParamsSchema = z
-  .object({
-    room: z.string().min(1).optional(),
-    groupId: z.coerce.number().int().positive().optional(),
-  })
-  .refine((value) => value.room || value.groupId, {
-    message: 'Either room or groupId is required',
-  });
-
 export const GroupIdSchema = z.object({
   groupId: z.string().trim().min(1),
 });

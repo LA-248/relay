@@ -8,10 +8,7 @@ import {
   updateLastMessageId,
 } from '../controllers/private-chat.controller.ts';
 import { getRecipientProfile } from '../controllers/user.controller.ts';
-import {
-  privateChatRoomAuth,
-  requireAuth,
-} from '../middlewares/auth.middleware.ts';
+import { chatRoomAuth, requireAuth } from '../middlewares/auth.middleware.ts';
 import { validate } from '../middlewares/validation.middleware.ts';
 import {
   CreatePrivateChatBodySchema,
@@ -40,7 +37,7 @@ privateChatsRouter.post(
 privateChatsRouter.get('/', getChatList);
 privateChatsRouter.get(
   '/:room',
-  privateChatRoomAuth,
+  chatRoomAuth,
   validate({
     user: UserDataAuthSchema,
     params: RetrieveRecipientProfileParamsSchema,
@@ -49,7 +46,7 @@ privateChatsRouter.get(
 );
 privateChatsRouter.put(
   '/:room/last_message',
-  privateChatRoomAuth,
+  chatRoomAuth,
   validate({
     body: UpdateLastMessageIdBodySchema,
     params: UpdateLastMessageIdParamsSchema,
@@ -58,7 +55,7 @@ privateChatsRouter.put(
 );
 privateChatsRouter.put(
   '/:room/read_status',
-  privateChatRoomAuth,
+  chatRoomAuth,
   validate({
     user: UserDataAuthSchema,
     params: UpdateReadStatusParamsSchema,

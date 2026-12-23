@@ -16,7 +16,7 @@ import {
 import {
   authoriseGroupOwnerAction,
   authoriseGroupOwnerOrAdminAction,
-  groupChatRoomAuth,
+  chatRoomAuth,
   requireAuth,
 } from '../middlewares/auth.middleware.ts';
 import { validate } from '../middlewares/validation.middleware.ts';
@@ -48,13 +48,13 @@ groupChatsRouter.post(
 );
 groupChatsRouter.post(
   '/:room/members',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({ body: AddGroupMembersSchema }),
   addMembers,
 );
 groupChatsRouter.post(
   '/:groupId/pictures',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({ params: UpdateGroupPictureParamsSchema }),
   mediaUploadMiddleware(
     MulterUploadField.GROUP_PICTURE,
@@ -65,47 +65,47 @@ groupChatsRouter.post(
 
 groupChatsRouter.get(
   '/:room',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({ params: GroupChatRoomSchema }),
   getGroupInfo,
 );
 groupChatsRouter.get(
   '/:groupId/members',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({ params: GroupIdSchema }),
   getMemberUsernames,
 );
 
 groupChatsRouter.delete(
   '/:groupId/members/me',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({ params: GroupIdSchema }),
   leaveGroup,
 );
 groupChatsRouter.delete(
   '/:groupId/members/:userId',
-  groupChatRoomAuth,
+  chatRoomAuth,
   authoriseGroupOwnerOrAdminAction,
   validate({ params: RemoveKickedGroupMemberParamsSchema }),
   removeKickedGroupMember,
 );
 groupChatsRouter.delete(
   '/:groupId',
-  groupChatRoomAuth,
+  chatRoomAuth,
   authoriseGroupOwnerAction,
   validate({ params: PermanentlyDeleteGroupParamsSchema }),
   permanentlyDeleteGroup,
 );
 groupChatsRouter.delete(
   '/:groupId/rooms/:room',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({ params: GroupIdAndRoomParamsSchema }),
   deleteGroupChat,
 );
 
 groupChatsRouter.put(
   '/:room/last_message',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({
     body: UpdateLastMessageIdBodySchema,
     params: UpdateLastMessageIdParamsSchema,
@@ -114,7 +114,7 @@ groupChatsRouter.put(
 );
 groupChatsRouter.put(
   '/:groupId/members/:userId',
-  groupChatRoomAuth,
+  chatRoomAuth,
   authoriseGroupOwnerAction,
   validate({
     body: UpdateMemberRoleBodySchema,
@@ -124,7 +124,7 @@ groupChatsRouter.put(
 );
 groupChatsRouter.put(
   '/:groupId/members/:userId/last_read',
-  groupChatRoomAuth,
+  chatRoomAuth,
   validate({
     params: UpdateLastReadStatusParamsSchema,
   }),

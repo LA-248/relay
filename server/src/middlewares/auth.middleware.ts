@@ -1,9 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { GroupMember as GroupMemberRepository } from '../repositories/group-member.repository.ts';
-import { Group } from '../repositories/group.repository.ts';
-import { PrivateChat } from '../repositories/private-chat.repository.ts';
-import { GroupChatAuthParamsSchema } from '../schemas/group.schema.ts';
-import { GroupMemberInfo, GroupMemberRole } from '../types/group.ts';
+import { GroupMemberRole } from '../types/group.ts';
+import { ChatParticipants } from '../repositories/chat-participant.repository.ts';
+import { ChatAuthParamsSchema } from '../schemas/chat.schema.ts';
 
 export const requireAuth = (
   req: Request,
@@ -22,97 +20,30 @@ export const requireAuth = (
 
 // Room-specific authorisation middleware
 // Check if a room exists and/or if the user is a member of it
-export const privateChatRoomAuth = async (
+export const chatRoomAuth = async (
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> => {
-  const senderId = Number(req.user?.id);
-  const room = String(req.params.room);
-
-  try {
-    const privateChatRepository = new PrivateChat();
-    const privateChatMembers =
-      await privateChatRepository.findMembersByRoom(room);
-    if (!privateChatMembers) {
-      console.log('Error: chat not found');
-      res.status(404).json({
-        error: 'Not found',
-        message: 'This chat does not exist',
-        redirectPath: '/',
-      });
-      return;
-    }
-
-    if (senderId) {
-      if (Object.values(privateChatMembers).includes(senderId)) {
-        return next();
-      } else {
-        console.log('Error: unauthorised, you are not a member of this chat');
-        res.status(403).json({
-          error: 'Unauthorised',
-          message: 'You are not a member of this chat',
-          redirectPath: '/',
-        });
-        return;
-      }
-    }
-  } catch (error) {
-    console.log('Internal server error:', error);
-    res.status(500).json({
-      error: 'Internal server error',
-      message: 'An unexpected error occurred',
-      redirectPath: '/',
+  const result = ChatAuthParamsSchema.safeParse(req.params);
+  if (!result.success) {
+    console.error('chatRoomAuth: Invalid request params', result.error);
+    res.status(400).json({
+      error: 'Bad request',
+      message: 'The request is invalid',
     });
+    return;
   }
-};
 
-// Verify that the user making the request is a member of the group
-export const groupChatRoomAuth = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> => {
   const senderId = Number(req.user?.id);
+  const room = result.data.room;
 
   try {
-    const groupRepository = new Group();
-    const groupMemberRepository = new GroupMemberRepository();
+    const chatParticipantsRepository = new ChatParticipants();
+    const chatParticipants =
+      await chatParticipantsRepository.getChatParticipants(room);
 
-    const result = GroupChatAuthParamsSchema.safeParse(req.params);
-    if (!result.success) {
-      console.error('groupChatRoomAuth: Invalid request params', result.error);
-      res.status(400).json({
-        error: 'Bad request',
-        message: 'The request is invalid',
-      });
-      return;
-    }
-
-    const groupId = result.data?.groupId;
-    let room = result.data?.room;
-
-    // Group routes can either have the room or groupId as a request parameter
-    // That's why the room is fetched using the groupId if the route doesn't have it as a request param
-    if (!room && groupId) {
-      ({ room } = await groupRepository.findRoomById(groupId));
-    }
-
-    if (!room) {
-      console.error(
-        'groupChatRoomAuth: Invalid request params. Room request parameter missing.',
-      );
-      res.status(400).json({
-        error: 'Bad request',
-        message: 'The request is invalid',
-      });
-      return;
-    }
-
-    const groupChatMembers =
-      await groupMemberRepository.findMembersByRoom(room);
-
-    if (!groupChatMembers) {
+    if (!chatParticipants) {
       console.log('Error: chat not found');
       res.status(404).json({
         error: 'Not found',
@@ -121,27 +52,26 @@ export const groupChatRoomAuth = async (
       });
       return;
     }
-    const groupChatMemberIds = groupChatMembers.map(
-      (member: { id: number }) => member.id,
+
+    const isParticipant = chatParticipants.some(
+      (participant) => participant.user_id === senderId,
     );
 
-    if (!senderId) {
-      res.status(401).json({ error: 'Invalid ID' });
-      return;
-    }
-    if (groupChatMemberIds.includes(senderId)) {
-      return next();
-    } else {
+    if (!isParticipant) {
       console.log('Error: unauthorised, you are not a member of this chat');
+
       res.status(403).json({
         error: 'Unauthorised',
         message: 'You are not a member of this chat',
         redirectPath: '/',
       });
+
       return;
     }
+
+    return next();
   } catch (error) {
-    console.error('Internal server error:', error);
+    console.log('Internal server error:', error);
     res.status(500).json({
       error: 'Internal server error',
       message: 'An unexpected error occurred',
@@ -155,18 +85,28 @@ export const authoriseGroupOwnerAction = async (
   res: Response,
   next: NextFunction,
 ): Promise<void> => {
-  const groupRepository = new Group();
-  const groupMemberRepository = new GroupMemberRepository();
-  const loggedInUserId = Number(req.user?.id);
-  const groupId = Number(req.params.groupId);
+  const result = ChatAuthParamsSchema.safeParse(req.params);
+  if (!result.success) {
+    console.error(
+      'authoriseGroupOwnerAction: Invalid request params',
+      result.error,
+    );
+    res.status(400).json({
+      error: 'Bad request',
+      message: 'The request is invalid',
+    });
+    return;
+  }
 
-  const { room } = await groupRepository.findRoomById(groupId);
+  const currentUserId = Number(req.user?.id);
+  const room = result.data.room;
 
   try {
-    const groupChatMembers: Pick<GroupMemberInfo, 'id' | 'role'>[] | null =
-      await groupMemberRepository.findMembersByRoom(room);
+    const chatParticipantsRepository = new ChatParticipants();
+    const groupChatParticipants =
+      await chatParticipantsRepository.getChatParticipants(room);
 
-    if (!groupChatMembers) {
+    if (!groupChatParticipants) {
       console.log('Error: chat not found');
       res.status(404).json({
         error: 'Not found',
@@ -176,15 +116,10 @@ export const authoriseGroupOwnerAction = async (
       return;
     }
 
-    if (!loggedInUserId) {
-      console.error('Error: invalid user ID');
-      res.status(401).json({ error: 'Invalid ID' });
-      return;
-    }
-
-    const isOwner = groupChatMembers.some(
+    const isOwner = groupChatParticipants.some(
       (member) =>
-        member.id === loggedInUserId && member.role === GroupMemberRole.OWNER,
+        member.user_id === currentUserId &&
+        member.role === GroupMemberRole.OWNER,
     );
 
     if (isOwner) {
@@ -214,18 +149,28 @@ export const authoriseGroupOwnerOrAdminAction = async (
   res: Response,
   next: NextFunction,
 ): Promise<void> => {
-  const groupRepository = new Group();
-  const groupMemberRepository = new GroupMemberRepository();
-  const loggedInUserId = Number(req.user?.id);
-  const groupId = Number(req.params.groupId);
+  const result = ChatAuthParamsSchema.safeParse(req.params);
+  if (!result.success) {
+    console.error(
+      'authoriseGroupOwnerAction: Invalid request params',
+      result.error,
+    );
+    res.status(400).json({
+      error: 'Bad request',
+      message: 'The request is invalid',
+    });
+    return;
+  }
 
-  const { room } = await groupRepository.findRoomById(groupId);
+  const currentUserId = Number(req.user?.id);
+  const room = result.data.room;
 
   try {
-    const groupChatMembers: Pick<GroupMemberInfo, 'id' | 'role'>[] | null =
-      await groupMemberRepository.findMembersByRoom(room);
+    const chatParticipantsRepository = new ChatParticipants();
+    const groupChatParticipants =
+      await chatParticipantsRepository.getChatParticipants(room);
 
-    if (!groupChatMembers) {
+    if (!groupChatParticipants) {
       console.log('Error: chat not found');
       res.status(404).json({
         error: 'Not found',
@@ -235,20 +180,17 @@ export const authoriseGroupOwnerOrAdminAction = async (
       return;
     }
 
-    if (!loggedInUserId) {
+    if (!currentUserId) {
       console.log('Error: invalid user ID');
       res.status(401).json({ error: 'Invalid ID' });
       return;
     }
 
-    const isOwner = groupChatMembers.some(
-      (member) =>
-        member.id === loggedInUserId && member.role === GroupMemberRole.OWNER,
+    const currentUser = groupChatParticipants.find(
+      (member) => member.user_id === currentUserId,
     );
-    const isAdmin = groupChatMembers.some(
-      (member) =>
-        member.id === loggedInUserId && member.role === GroupMemberRole.ADMIN,
-    );
+    const isOwner = currentUser?.role === GroupMemberRole.OWNER;
+    const isAdmin = currentUser?.role === GroupMemberRole.ADMIN;
 
     if (isOwner || isAdmin) {
       return next();
