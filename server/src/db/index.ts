@@ -5,10 +5,7 @@ dotenv.config({
 
 import pg from 'pg';
 
-import { GroupMember as GroupMemberRepository } from '../repositories/group-member.repository.ts';
-import { Group } from '../repositories/group.repository.ts';
 import { Message } from '../repositories/message.repository.ts';
-import { PrivateChat } from '../repositories/private-chat.repository.ts';
 import { Session } from '../repositories/session.repository.ts';
 import { User } from '../repositories/user.repository.ts';
 import { Chats } from '../repositories/chat.repository.ts';
@@ -28,15 +25,6 @@ export async function createTables(): Promise<void> {
   try {
     const userRepository = new User();
     await userRepository.createUsersTable();
-
-    const privateChatRepository = new PrivateChat();
-    await privateChatRepository.createPrivateChatsTable();
-
-    const groupRepository = new Group();
-    await groupRepository.createGroupsTable();
-
-    const groupMemberRepository = new GroupMemberRepository();
-    await groupMemberRepository.createGroupMemberTable();
 
     const chatRepository = new Chats();
     await chatRepository.createChatsTable();
