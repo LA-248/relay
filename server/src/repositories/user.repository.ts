@@ -1,5 +1,4 @@
 import {
-  RecipientUserProfile,
   UserEntity,
   UserId,
   UserProfile,
@@ -24,7 +23,7 @@ export class User {
         id SERIAL PRIMARY KEY,
         username VARCHAR(30) NOT NULL UNIQUE,
         hashed_password TEXT NOT NULL,
-        profile_picture TEXT DEFAULT NULL,
+        profile_picture TEXT DEFAULT NULL
       )`,
       [],
     );
@@ -46,7 +45,7 @@ export class User {
     return result.rows[0];
   };
 
-  findUserById = async (userId: number): Promise<UserProfile> => {
+  getUserById = async (userId: number): Promise<UserProfile> => {
     const result = await this.db.query<UserProfile>(
       'SELECT id, username, profile_picture FROM users WHERE id = $1',
       [userId],
@@ -55,7 +54,7 @@ export class User {
     return result.rows[0];
   };
 
-  findUserByUsername = async (username: string): Promise<UserEntity> => {
+  getUserByUsername = async (username: string): Promise<UserEntity> => {
     const result = await this.db.query<UserEntity>(
       'SELECT * FROM users WHERE username = $1',
       [username],
@@ -64,30 +63,7 @@ export class User {
     return result.rows[0];
   };
 
-  findRecipientUserProfileById = async (
-    userId: number,
-    room: string,
-  ): Promise<RecipientUserProfile> => {
-    const result = await query<RecipientUserProfile>(
-      `
-        SELECT
-          u.id,
-          u.username,
-          u.profile_picture,
-        FROM users u
-        JOIN private_chats pc ON u.id = CASE
-          WHEN pc.user1_id = $1 THEN pc.user2_id
-          ELSE pc.user1_id
-        END
-        WHERE pc.room = $2
-        `,
-      [userId, room],
-    );
-
-    return result.rows[0];
-  };
-
-  findUserIdByUsername = async (username: string): Promise<UserId> => {
+  getUserId = async (username: string): Promise<UserId> => {
     const result = await query<UserId>(
       'SELECT id FROM users WHERE username = $1',
       [username],
@@ -96,7 +72,7 @@ export class User {
     return result.rows[0];
   };
 
-  findUserProfilePictureById = async (
+  getUserProfilePicture = async (
     userId: number,
   ): Promise<UserProfilePicture> => {
     const result = await query<UserProfilePicture>(
@@ -107,7 +83,7 @@ export class User {
     return result.rows[0];
   };
 
-  updateUsernameById = async (
+  updateUserUsername = async (
     username: string,
     userId: number,
   ): Promise<void> => {
@@ -117,7 +93,7 @@ export class User {
     ]);
   };
 
-  updateProfilePictureById = async (
+  updateUserProfilePicture = async (
     fileName: string,
     userId: number,
   ): Promise<void> => {
